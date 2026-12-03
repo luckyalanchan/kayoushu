@@ -25,7 +25,6 @@ jobs:
         with:
           node-version: '22'
       - name: 更新建行官网公开活动
-        if: github.event_name != 'push'
         id: refresh
         continue-on-error: true
         run: node scripts/refresh-pages.mjs
@@ -35,8 +34,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/offers.json
-          git diff --cached --quiet || git commit -m "更新建行公开信用卡活动"
-          git push
+          if ! git diff --cached --quiet; then
+            git commit -m "更新建行公开信用卡活动"
+            git push
+          fi
       - run: npm run build:pages
       - uses: actions/upload-pages-artifact@v4
         with:
