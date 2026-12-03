@@ -1,10 +1,13 @@
 const app = document.querySelector("#app");
 const isOffline = typeof offlineMode !== "undefined" && offlineMode;
 const isPages = typeof pagesMode !== "undefined" && pagesMode;
+const browserWallet = isOffline || isPages;
+let walletAccess = {protected:false,locked:false,supported:false};
 const dialog = document.querySelector("#dialog");
 const dialogContent = document.querySelector("#dialog-content");
 const toastBox = document.querySelector("#toast");
 const wallet = {card:[], perk:[], activity:[], favorite:[]};
+const newID = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (value) => value.toString(16).padStart(2,"0")).join("");
 const feed = {offers:[], updatedAt:null};
 const filters = {search:"", bank:"", category:"", show:"active"};
 const formatDay = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"});
@@ -78,6 +81,7 @@ function occurrence(item, date) {
   const firstDay = item.claimAt.slice(0,10);
   if (date < firstDay || item.end && date > item.end) return false;
   if (item.frequency === "weekly") return (dayNumber(date) - dayNumber(firstDay)) % 7 === 0;
+  if (item.frequency === "monthly") return date.slice(8) === firstDay.slice(8);
   return item.frequency === "daily" || date === firstDay;
 }
 function upcoming(days) {
@@ -101,13 +105,20 @@ function offerState(item) {
   if (item.start && item.start > localDay()) return '<span class="tag warn">未开始</span>';
   return item.start || item.end ? '<span class="tag good">进行中</span>' : "";
 }
+function perkQuota(item) {
+  const unit = item.unit || "次";
+  if (item.total) return `已用 ${item.used}/${item.total} ${unit}`;
+  const limit = item.limitKnown === false ? "额度按规则" : "不限量";
+  return item.used ? `已记 ${item.used} ${unit} · ${limit}` : limit;
+}
+
 function record(kind,item) {
   const [symbol,color] = categoryIcons[item.category] || categoryIcons.其他;
   const card = lookupCard(item.cardId);
   const bank = item.bank || card?.bank;
   const date = item.end ? `${displayDate(item.end)}截止` : "";
-  const quota = kind === "perk" && item.total ? `已用 ${item.used}/${item.total} 次` : "";
-  const status = kind === "activity" ? offerState(item) : "";
+  const quota = kind === "perk" ? perkQuota(item) : "";
+  const status = (kind === "activity" ? offerState(item) : "") + (item.verification === "confirm" ? '<span class="tag warn">待核对</span>' : "");
   return `<article class="record">${glyph(symbol,color)}
     <button type="button" class="record-body" data-action="details" data-kind="${kind}" data-id="${esc(item.id)}">
       <strong>${esc(item.title)}</strong>
@@ -198,6 +209,7 @@ function filteredOffers() {
     if (filters.show === "active" && !active(item)) return false;
     if (filters.show === "owned" && !owned.has(bank) && !owned.has(lookupCard(item.cardId)?.bank)) return false;
     if (filters.show === "favorites" && !starred.has(item.id)) return false;
+    if (filters.show === "linked" && !lookupCard(item.cardId)) return false;
     return (!filters.category || item.category === filters.category) && (!filters.bank || bank === filters.bank) &&
       (!query || [item.title, item.notes, bank, item.category].join(" ").toLowerCase().includes(query));
   }).sort((a,b)=> (b.start || "").localeCompare(a.start || ""));
@@ -214,7 +226,7 @@ function activityPage() {
       <label>搜索<input type="search" id="activity-search" value="${esc(filters.search)}" placeholder="活动名称或关键词"></label>
       <label>银行<select data-filter="bank">${option("全部银行","",filters.bank)}${visibleBanks.map((item)=>option(item,item,filters.bank)).join("")}</select></label>
       <label>类型<select data-filter="category">${option("全部类型","",filters.category)}${Object.keys(categoryIcons).map((item)=>option(item,item,filters.category)).join("")}</select></label>
-      <label>查看<select data-filter="show">${[["未结束","active"],["我的卡片所在银行","owned"],["已收藏","favorites"],["全部活动","all"]].map(([label,value])=>option(label,value,filters.show)).join("")}</select></label>
+      <label>查看<select data-filter="show">${[["未结束","active"],["我的卡片所在银行","owned"],["已关联卡片","linked"],["已收藏","favorites"],["全部活动","all"]].map(([label,value])=>option(label,value,filters.show)).join("")}</select></label>
     </div>
     <div class="list" id="offer-results">${offersList()}</div>
     <div class="source-line">银行筛选按发卡行匹配，适用卡种与地区以活动规则为准。</div>
@@ -225,6 +237,16 @@ function perksPage() {
   return pageHeader("卡片权益","登记每张卡的权益、有效期和已用次数。",actionButton("记权益","add-perk","plus","primary")) +
     `<section class="panel"><div class="list">${list.length ? list.map((item)=>record("perk",item)).join("") : empty("还没有登记权益。可以先记录贵宾厅、酒店、积分或年费减免。")}</div></section>`;
 }
+function walletBanner() {
+  if (!browserWallet) return "";
+  const message = walletAccess.locked ? "个人卡包已锁定"
+    : walletAccess.protected ? "个人卡包已在此浏览器加密" : "个人卡包保存在当前浏览器";
+  const actions = walletAccess.locked ? actionButton("解锁卡包","show-unlock","","primary")
+    : actionButton("卡包管理","wallet-manage","cards","ghost") +
+      (walletAccess.protected ? actionButton("锁定","wallet-lock","","ghost") : "");
+  return `<div class="wallet-banner"><span>${message}</span><div class="wallet-actions">${actions}</div></div>`;
+}
+
 function render() {
   const page = route();
   navigation(page);
@@ -235,7 +257,7 @@ function render() {
     perks:perksPage,
     calendar:() => pageHeader("抢兑日历","所有时间均为北京时间（UTC+8）。",actionButton("记抢兑","add-activity","plus","primary")) + `<div class="columns">${calendar()}${nextEvents()}</div>`
   };
-  app.innerHTML = (issue ? `<p class="notice">${esc(issue)}</p>` : "") + (isOffline || isPages ? `<p class="notice">${isOffline ? "离线版 · " : ""}个人卡片、权益和自记活动保存在当前浏览器</p>` : "") + pages[page]();
+  app.innerHTML = (issue ? `<p class="notice">${esc(issue)}</p>` : "") + walletBanner() + pages[page]();
 }
 function show(title, body) {
   dialogContent.innerHTML = `<header class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2><button class="icon-button" type="button" data-action="close" aria-label="关闭">${icon("close")}</button></header>${body}`;
@@ -259,13 +281,16 @@ function edit(kind,item={},prefill={}) {
   } else {
     content = field("关联信用卡",cardSelect) + field("类型",category);
     if (kind === "perk") {
-      content += end + field("可用总次数（0 为不限）",input("total",value.total ?? 0,'type="number" min="0" max="999" required')) +
-        field("已使用次数",input("used",value.used ?? 0,'type="number" min="0" max="999" required'));
+      content += end + field("可用总量（0 按额度说明）",input("total",value.total ?? 0,'type="number" min="0" max="999" required')) +
+        field("额度说明",select("limitKnown",option("已知总量或不限量","yes",value.limitKnown === false ? "no" : "yes") + option("额度按活动或 App","no",value.limitKnown === false ? "no" : "yes"))) +
+        field("计量单位",select("unit",["次","点","间夜"].map((unit)=>option(unit,unit,value.unit || "次")).join(""))) +
+        field("累计已用数量",input("used",value.used ?? 0,'type="number" min="0" max="9999" required')) +
+        field("适用周期",input("period",value.period,'maxlength="70" placeholder="例如 自然年、核卡周年"'));
     } else {
       content += field("发卡银行",input("bank",value.bank,'maxlength="30" list="banks" placeholder="可随关联卡片填写"') + `<datalist id="banks">${banks.map((bank)=>option(bank,bank)).join("")}</datalist>`) +
         field("活动开始日期",input("start",value.start,'type="date"')) + end +
         field("抢兑时间 · 北京时间",input("claimAt",value.claimAt,'type="datetime-local"')) +
-        field("放量频率",select("frequency",[["一次","once"],["每天","daily"],["每周","weekly"]].map(([label,key])=>option(label,key,value.frequency || "once")).join("")));
+        field("放量频率",select("frequency",[["一次","once"],["每天","daily"],["每周","weekly"],["每月同一天","monthly"]].map(([label,key])=>option(label,key,value.frequency || "once")).join("")));
     }
     content += url + notesField(value.notes);
   }
@@ -291,26 +316,89 @@ function details(kind,id) {
     ["生效日期",item.start],
     ["截止日期",item.end],
     ["抢兑时间",item.claimAt ? item.claimAt.replace("T"," ") + "（北京时间）" : ""],
-    ["重复频率",{daily:"每天",weekly:"每周"}[item.frequency]],
-    ["权益次数",kind === "perk" ? (item.total ? `已用 ${item.used} / ${item.total} 次` : "不限次数") : ""],
-    ["来源",kind === "activity" ? (item.source === "official" ? "中国建设银行信用卡官网" : "手动记录") : ""]
+    ["重复频率",{daily:"每天",weekly:"每周",monthly:"每月同一天"}[item.frequency]],
+    ["适用周期",item.period],
+    ["使用情况",kind === "perk" ? perkQuota(item) : ""],
+    ["来源",item.source === "official" ? "中国建设银行信用卡官网" : {official:"发卡行官网",confirm:"以卡片版本或银行 App 为准"}[item.verification]]
   ].filter(([,value])=>value);
   const buttons = [];
-  if (item.url) buttons.push(`<a class="button ghost" href="${clip(item.url)}" target="_blank" rel="noreferrer">打开活动页面</a>`);
+  if (item.url) buttons.push(`<a class="button ghost" href="${clip(item.url)}" target="_blank" rel="noreferrer">查看官方说明</a>`);
   if (item.source === "official") buttons.push(actionButton("登记抢兑","copy-claim","calendar","",id));
   if (item.claimAt) buttons.push(actionButton("加入手机日历","ics","calendar","primary",id));
   if (kind === "card") buttons.push(actionButton("为这张卡记权益","add-linked-perk","plus","",id));
-  if (kind === "perk" && item.total > item.used) buttons.push(actionButton("记已用 1 次","use-perk","plus","primary",id));
+  if (kind === "perk" && (!item.total || item.total > item.used)) buttons.push(actionButton("登记使用","use-perk","plus","primary",id));
   if (item.source !== "official") {
     buttons.unshift(`<button class="button danger" type="button" data-action="confirm-delete" data-kind="${kind}" data-id="${esc(id)}">删除</button>`);
     buttons.push(`<button class="button ghost" type="button" data-action="edit" data-kind="${kind}" data-id="${esc(id)}">编辑</button>`);
   }
   const cardPerks = kind === "card" ? wallet.perk.filter((entry)=>entry.cardId===id) : [];
+  const cardActivities = kind === "card" ? wallet.activity.filter((entry)=>entry.cardId===id) : [];
+  const history = kind === "perk" ? [...(item.history || [])].sort((a,b)=>b.date.localeCompare(a.date)) : [];
   show(item.title,`${entries.length ? `<dl class="detail-list">${entries.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>` : ""}
     ${item.notes ? `<p class="detail-note">${esc(item.notes)}</p>` : ""}
-    ${cardPerks.length ? `<div class="list cal-detail">${cardPerks.map((entry)=>record("perk",entry)).join("")}</div>` : ""}
+    ${kind === "card" ? linkedRecords("卡片权益",cardPerks,"perk") + linkedRecords("卡片活动",cardActivities,"activity") : ""}
+    ${kind === "perk" ? `<section class="cal-detail"><h3>使用明细</h3>${history.length ? history.map((entry)=>`
+      <div class="cal-event usage-event"><div><strong>${entry.date} · ${entry.quantity} ${esc(item.unit || "次")}</strong>
+      ${entry.note ? `<p>${esc(entry.note)}</p>` : ""}</div>
+      <button type="button" class="plain-button" data-action="remove-usage" data-id="${esc(id)}" data-usage="${esc(entry.id)}">撤销</button></div>`).join("") : empty("暂无逐笔使用记录")}</section>` : ""}
     <div class="form-footer">${buttons.join("")}</div>`);
 }
+function linkedRecords(title, items, kind) {
+  return items.length ? `<section class="list cal-detail"><h3>${title}</h3>${items.map((item)=>record(kind,item)).join("")}</section>` : "";
+}
+
+function usePerk(item) {
+  if (!item) return;
+  const remaining = item.total ? item.total - item.used : 999;
+  if (remaining < 1) return;
+  show("登记权益使用",`<form id="usage-form" class="form-grid" data-id="${esc(item.id)}">
+    <p class="detail-note field wide">${esc(item.title)} · ${esc(perkQuota(item))}</p>
+    ${field("使用日期",input("date",localDay(),'type="date" required max="'+localDay()+'"'))}
+    ${field(`使用数量（${esc(item.unit || "次")}）`,input("quantity",1,'type="number" required min="1" max="'+remaining+'"'))}
+    ${field("使用备注",input("note","",'maxlength="200" placeholder="例如机场、酒店或订单"'),true)}
+    ${formFooter("保存使用记录")}
+  </form>`);
+}
+
+function formFooter(label) {
+  return `<p class="form-error" role="alert" hidden></p><div class="form-footer">${actionButton("取消","close","","ghost")}
+    <button class="button primary" type="submit">${label}</button></div>`;
+}
+
+function manageWallet() {
+  show("卡包管理",`<p class="detail-note">导入和保存都在本机浏览器完成。切换浏览器或设备时可导出卡包再导入。</p>
+    <form id="import-form" class="form-grid wallet-import">
+      ${field("选择卡包 JSON 文件",'<input name="file" type="file" accept=".json,application/json" required>',true)}
+      <p class="muted field wide">导入会合并新记录，并保留已有卡片和使用记录。</p>
+      ${formFooter("导入卡包")}
+    </form>
+    <div class="form-footer">${actionButton("导出明文备份","wallet-export","","ghost")}
+      ${!walletAccess.protected && walletAccess.supported ? actionButton("设置卡包口令","show-protect","","primary") : ""}
+    </div>`);
+}
+
+function passwordForm(mode) {
+  const protect = mode === "protect";
+  show(protect ? "设置卡包口令" : "解锁卡包",`<form id="vault-form" class="form-grid" data-mode="${mode}">
+    ${protect ? '<p class="detail-note field wide">口令用于加密保存在本机的卡包。请自行保管口令，遗失后无法通过网站找回。</p>' : ""}
+    ${field("卡包口令",input("password","",'type="password" required maxlength="128" autocomplete="'+(protect ? 'new-password" minlength="8"' : 'current-password"')),true)}
+    ${protect ? field("再次输入口令",input("confirm","",'type="password" required minlength="8" maxlength="128" autocomplete="new-password"'),true) : ""}
+    ${formFooter(protect ? "加密卡包" : "解锁")}
+  </form>`);
+}
+
+function exportWallet() {
+  const data = {format:"kayoushu-wallet",version:1,wallet};
+  downloadFile(JSON.stringify(data,null,2),"application/json","kayoushu-backup-"+localDay()+".json");
+  toast("已下载明文备份");
+}
+
+const updateWalletUi = async () => {
+  if (browserWallet) walletAccess = await request("/api/wallet/access");
+  const emptyRecords = {card:[],perk:[],activity:[],favorite:[]};
+  Object.assign(wallet,walletAccess.locked ? emptyRecords : await request("/api/wallet"));
+};
+
 function showSources() {
   const status = feed.updatedAt ? `上次成功读取：${CN.format(new Date(feed.updatedAt))}（北京时间）` : "当前显示 2026 年 12 月 3 日收录的官网活动";
   show("活动更新来源",`<dl class="detail-list"><div><dt>活动来源</dt><dd>中国建设银行信用卡官网</dd></div><div><dt>同步记录</dt><dd>${status}</dd></div></dl>
@@ -321,7 +409,7 @@ function calendarFile(item) {
   const toUtc = (time) => new Date(time).toISOString().replace(/[-:]/g,"").replace(/\.\d+Z/,"Z");
   const format = (str) => String(str || "").replaceAll("\\","\\\\").replace(/\r?\n/g,"\\n").replace(/[;,]/g,"\\$&");
   const begin = stamp(item.claimAt);
-  const recurrence = {weekly:"WEEKLY",daily:"DAILY"}[item.frequency];
+  const recurrence = {weekly:"WEEKLY",daily:"DAILY",monthly:"MONTHLY"}[item.frequency];
   const lines = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Kayoushu//Claims//ZH","BEGIN:VEVENT",`UID:${item.id}@kayoushu`,
     "DTSTAMP:"+toUtc(Date.now()),"DTSTART:"+toUtc(begin),"DTEND:"+toUtc(begin+15*60000),
     "SUMMARY:"+format(item.title),"DESCRIPTION:"+format([item.notes,item.url].filter(Boolean).join("\n"))];
@@ -338,15 +426,18 @@ function calendarFile(item) {
     }
     return [...segments,segment].join("\r\n");
   };
-  const href = URL.createObjectURL(new Blob([lines.map(fold).join("\r\n")],{type:"text/calendar;charset=utf-8"}));
-  const link = document.createElement("a");
-  link.href = href;
-  link.download = "卡有数-抢兑提醒.ics";
-  document.body.append(link); link.click(); link.remove();
-  setTimeout(() => URL.revokeObjectURL(href),60000);
+  downloadFile(lines.map(fold).join("\r\n"),"text/calendar;charset=utf-8","卡有数-抢兑提醒.ics");
   toast("已生成日历提醒，打开下载的文件即可导入");
 }
-async function save(kind,item,id = item.id || Array.from(crypto.getRandomValues(new Uint8Array(16)), (value) => value.toString(16).padStart(2,"0")).join("")) {
+function downloadFile(content,type,name) {
+  const href = URL.createObjectURL(new Blob([content],{type}));
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = name;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(href),60000);
+}
+async function save(kind,item,id = item.id || newID()) {
   const result = await request(saveTarget(kind,id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(item)});
   wallet[kind] = [...wallet[kind].filter((entry)=>entry.id!==id),result];
   render();
@@ -371,7 +462,7 @@ document.addEventListener("change",(event) => {
 });
 document.addEventListener("submit",async (event)=>{
   const form = event.target;
-  if (form.id !== "record-form") return;
+  if (!["record-form","vault-form","import-form","usage-form"].includes(form.id)) return;
   event.preventDefault();
   if (busy) return;
   const submit = form.querySelector("[type=submit]");
@@ -380,10 +471,44 @@ document.addEventListener("submit",async (event)=>{
   errorBox.hidden = true;
   try {
     const fields = Object.fromEntries(new FormData(form));
-    if (form.dataset.kind === "perk" && Number(fields.used) > Number(fields.total)) throw new Error("已用次数不能超过可用总次数");
-    await save(form.dataset.kind,fields,form.dataset.id || undefined);
-    if (dialog.open) dialog.close();
-    toast("已保存");
+    if (form.id === "record-form") {
+      const {kind,id} = form.dataset;
+      const item = {...itemFor(kind,id),...fields};
+      if (kind === "perk") item.limitKnown = fields.limitKnown !== "no";
+      await save(kind,item,id || undefined);
+      dialog.close();
+      toast("已保存");
+    }
+    if (form.id === "vault-form") {
+      const mode = form.dataset.mode;
+      if (mode === "protect" && fields.password !== fields.confirm) throw new Error("两次输入的口令不一致");
+      const data = await request("/api/wallet/"+mode,{method:"POST",body:JSON.stringify({password:fields.password})});
+      walletAccess = data.access;
+      Object.assign(wallet,data.records);
+      dialog.close();
+      render();
+      toast(mode === "protect" ? "卡包已加密" : "卡包已解锁");
+    }
+    if (form.id === "import-form") {
+      const file = fields.file;
+      if (!file?.size || file.size > 2_000_000) throw new Error("请选择 2 MB 以内的卡包文件");
+      const data = await request("/api/wallet/import",{method:"POST",body:await file.text()});
+      Object.assign(wallet,data.records);
+      dialog.close();
+      location.hash = "#cards";
+      render();
+      toast(`已导入 ${data.added.card} 张卡、${data.added.perk} 项权益、${data.added.activity} 个活动`);
+    }
+    if (form.id === "usage-form") {
+      const item = itemFor("perk",form.dataset.id);
+      if (!item || fields.date > localDay()) throw new Error("请选择有效的使用日期");
+      const quantity = Number(fields.quantity);
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 999) throw new Error("请填写有效的使用数量");
+      const entry = {id:newID(),date:fields.date,quantity,note:fields.note};
+      await save("perk",{...item,used:item.used+quantity,history:[...(item.history || []),entry]});
+      details("perk",item.id);
+      toast("已登记使用");
+    }
   } catch (error) {
     errorBox.hidden = false; errorBox.textContent = error.message;
   } finally {busy = submit.disabled = false;}
@@ -392,6 +517,19 @@ document.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-action]");
   if (!button || busy) return;
   const {action, id, kind} = button.dataset;
+  const privateActions = ["add-card","add-activity","add-perk","add-linked-perk","favorite","copy-claim","wallet-manage"];
+  if (walletAccess.locked && privateActions.includes(action)) {passwordForm("unlock"); return;}
+  if (action === "wallet-manage") manageWallet();
+  if (action === "wallet-export") exportWallet();
+  if (action === "show-protect") passwordForm("protect");
+  if (action === "show-unlock") passwordForm("unlock");
+  if (action === "use-perk") usePerk(itemFor("perk",id));
+  if (action === "remove-usage") {
+    const history = button.dataset.usage;
+    show("撤销这条使用记录？",`<div class="form-footer">${actionButton("取消","details","","ghost",id)}
+      <button type="button" class="button danger" data-action="delete-usage" data-id="${esc(id)}" data-usage="${esc(history)}">确认撤销</button></div>`);
+    dialogContent.querySelector('[data-action="details"]').dataset.kind = "perk";
+  }
   if (action === "close") dialog.close();
   if (action === "sources") showSources();
   if (action === "add-card") edit("card");
@@ -415,7 +553,7 @@ document.addEventListener("click", async (event) => {
     edit("activity",{},{title,bank,category,url,notes,start,end});
   }
   if (action === "ics") calendarFile(itemFor("activity",id));
-  if (!["delete","favorite","refresh","use-perk"].includes(action)) return;
+  if (!["delete","favorite","refresh","wallet-lock","delete-usage"].includes(action)) return;
   busy = button.disabled = true;
   try {
     if (action === "delete") {await remove(kind,id); dialog.close(); toast("已删除");}
@@ -430,17 +568,34 @@ document.addEventListener("click", async (event) => {
       Object.assign(feed,{...latest,sourceIssue:""});
       render(); showSources(); toast(result?.message || "已重新读取公开活动库");
     }
-    if (action === "use-perk") {
+    if (action === "delete-usage") {
       const item = itemFor("perk",id);
-      await save("perk",{...item,used:item.used+1});
-      details("perk",id); toast("已记录使用");
+      const entry = item.history.find((value)=>value.id===button.dataset.usage);
+      if (!entry) throw new Error("该使用记录已撤销");
+      await save("perk",{...item,used:item.used-entry.quantity,history:item.history.filter((value)=>value.id!==entry.id)});
+      details("perk",id); toast("已撤销使用记录");
+    }
+    if (action === "wallet-lock") {
+      await request("/api/wallet/lock",{method:"POST"});
+      await updateWalletUi();
+      if (dialog.open) dialog.close();
+      dialogContent.innerHTML = "";
+      render();
+      toast("卡包已锁定");
     }
   } catch (error) {toast(error.message);} finally {busy = button.disabled = false;}
 });
+dialog.addEventListener("close",()=>{if (!dialog.open) dialogContent.innerHTML = "";});
 window.addEventListener("hashchange",()=>{render();window.scrollTo(0,0);});
-const results = await Promise.allSettled([request("/api/wallet"),request("/api/feed")]);
-if (results[0].status === "fulfilled") Object.assign(wallet,results[0].value);
-else issue = results[0].reason.message;
+window.addEventListener("kayoushu-storage-change",async ()=>{
+  if (dialog.open) dialog.close();
+  dialogContent.innerHTML = "";
+  try {await updateWalletUi(); issue = "";}
+  catch (error) {issue = error.message;}
+  render();
+});
+const results = await Promise.allSettled([updateWalletUi(),request("/api/feed")]);
+if (results[0].status === "rejected") issue = results[0].reason.message;
 if (results[1].status === "fulfilled") Object.assign(feed,results[1].value);
 else issue ||= "活动来源暂时不可用。";
 render();

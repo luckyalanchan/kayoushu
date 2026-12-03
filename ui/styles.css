@@ -186,3 +186,11 @@ textarea { resize: vertical; min-height: 79px; }
   .hero-copy { max-width: 90%; }
   .form-grid { grid-template-columns: 1fr; }
 }
+
+.wallet-banner { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin:0 0 16px; border:1px solid var(--line); border-radius:13px; padding:8px 12px; color:var(--muted); background:var(--surface); font-size:.88rem; }
+.wallet-actions { display:flex; gap:7px; flex-wrap:wrap; }
+.wallet-banner .button { min-height:37px; }
+.wallet-import { margin-top:15px; }
+.usage-event { justify-content:space-between; }
+.usage-event strong { font-size:.88rem; }
+.usage-event p { white-space:pre-wrap; overflow-wrap:anywhere; }

@@ -85,7 +85,7 @@ const server = createServer(async (incoming,outgoing) => {
       let size = 0;
       for await (const chunk of incoming) {
         size += chunk.length;
-        if (size > 16_000) {
+        if (size > 500_000) {
           outgoing.writeHead(413); outgoing.end(); return;
         }
         chunks.push(chunk);

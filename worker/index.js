@@ -126,6 +126,20 @@ function externalLink(value) {
 }
 class InputError extends Error {}
 
+function usageHistory(value) {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.length > 500) throw new InputError("每项权益最多保留 500 条使用记录");
+  const ids = new Set();
+  return value.map((entry) => {
+    if (!entry || !idOK(entry.id) || ids.has(entry.id)) throw new InputError("使用记录编号无效");
+    ids.add(entry.id);
+    const date = day(txt(entry.date, 10));
+    const quantity = integer(entry.quantity, 0, 999);
+    if (!date || !quantity) throw new InputError("请填写有效日期和使用数量");
+    return {id:entry.id, date, quantity, note:txt(entry.note, 200)};
+  });
+}
+
 function normalize(kind, id, payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new InputError("记录格式无效");
   if (kind === "favorite") return {id};
@@ -143,19 +157,27 @@ function normalize(kind, id, payload) {
   if (payload.url && !url) throw new InputError("请填写正确的网页链接");
   const end = day(txt(payload.end, 10));
   if (payload.end && !end) throw new InputError("到期日期无效");
+  const verification = ["official","confirm"].includes(payload.verification) ? payload.verification : "";
   if (kind === "perk") {
     const total = integer(payload.total, 0, 999);
-    return {id, title, cardId, category, notes, url, end, total, used: integer(payload.used, 0, total)};
+    const history = usageHistory(payload.history);
+    const used = integer(payload.used, 0, 9999);
+    const logged = history.reduce((sum, entry) => sum + entry.quantity, 0);
+    if (used < logged) throw new InputError("已用数量不能少于使用明细合计");
+    if (total && used > total) throw new InputError("已用数量不能超过可用总量");
+    const unit = ["次","点","间夜"].includes(payload.unit) ? payload.unit : "次";
+    return {id, title, cardId, category, notes, url, end, total, used, unit, history, verification,
+      period:txt(payload.period, 70), limitKnown:payload.limitKnown !== false};
   }
   const start = day(txt(payload.start, 10));
   const claimAt = txt(payload.claimAt, 16);
   if (payload.start && !start || claimAt && !timeOK(claimAt)) throw new InputError("活动开始或抢兑时间无效");
   if (end && (end < start || end < claimAt.slice(0, 10))) throw new InputError("结束日期早于活动开始或抢兑日期");
   if (claimAt && start && claimAt.slice(0, 10) < start) throw new InputError("抢兑日期早于活动开始日期");
-  const frequency = claimAt && ["weekly", "daily"].includes(payload.frequency) ? payload.frequency : "once";
+  const frequency = claimAt && ["monthly", "weekly", "daily"].includes(payload.frequency) ? payload.frequency : "once";
   if (frequency !== "once" && !end) throw new InputError("重复抢兑需要填写活动结束日期");
   return {id, title, cardId, category, notes, url, start, end, claimAt, frequency,
-    bank: txt(payload.bank, 30), source: "manual"};
+    bank: txt(payload.bank, 30), source: "manual", verification};
 }
 
 const tools = [
@@ -229,7 +251,7 @@ export default {
       if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) return response({message:"请求来源无效"}, 403);
       if (request.method === "PUT") {
         const body = await request.text();
-        if (body.length > 5000) throw new InputError("记录内容过长");
+        if (body.length > (kind === "perk" ? 175000 : 5000)) throw new InputError("记录内容过长");
         const item = normalize(kind, id, JSON.parse(body));
         await db.prepare(`INSERT INTO wallet_items (owner, kind, id, data) VALUES (?, ?, ?, ?)
           ON CONFLICT(owner, kind, id) DO UPDATE SET data=excluded.data`).bind(owner, kind, id, JSON.stringify(item)).run();
