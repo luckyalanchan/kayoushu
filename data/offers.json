@@ -1,9 +1,37 @@
 {
   "offers": [
     {
+      "id": "ccb:/chn/html1/subject/26/09/17fqgw/index.html",
+      "title": "龙卡分期购物 享财政贴息",
+      "notes": "叠加至高24期分期购 ",
+      "category": "购物消费",
+      "start": "2026-08-01",
+      "end": "2026-12-31",
+      "url": "https://www.ccb.com/chn/html1/subject/26/09/17fqgw/index.html",
+      "bank": "建设银行",
+      "source": "official",
+      "claimAt": "",
+      "frequency": "once",
+      "cardId": ""
+    },
+    {
+      "id": "ccb:/cn/html1/office/xyk/subject/25/04/0417jd/index.html",
+      "title": "分期钜惠 好运连连",
+      "notes": "（限62卡）龙卡分期至高减400元，更享财政贴息 ",
+      "category": "购物消费",
+      "start": "2026-10-01",
+      "end": "2026-12-31",
+      "url": "https://www.ccb.com/cn/html1/office/xyk/subject/25/04/0417jd/index.html",
+      "bank": "建设银行",
+      "source": "official",
+      "claimAt": "",
+      "frequency": "once",
+      "cardId": ""
+    },
+    {
       "id": "ccb:/cn/html1/office/xyk/subject/25/01/01xcfqg/index.html",
-      "title": "携程分期购",
-      "notes": "指定龙卡银联信用卡分期至高减 300 元",
+      "title": "携程分期购 奔赴冰雪世界",
+      "notes": "龙卡信用卡银联单标卡 分期至高满减300元 ",
       "category": "旅行出行",
       "start": "2026-12-01",
       "end": "2027-02-28",
@@ -16,8 +44,8 @@
     },
     {
       "id": "ccb:/chn/html1/subject/26/06/23wzsj/index.html",
-      "title": "境外线下消费返现",
-      "notes": "指定龙卡信用卡境外线下消费至高返 8%",
+      "title": "玩转世界",
+      "notes": "境外线下消费至高8%返现 ",
       "category": "境外消费",
       "start": "2026-07-01",
       "end": "2026-12-31",
@@ -30,8 +58,8 @@
     },
     {
       "id": "ccb:/chn/html1/subject/26/07/02visa/index.html",
-      "title": "Visa Apple Pay 境外首刷",
-      "notes": "首笔符合条件的境外支付至高返 5 美元",
+      "title": "Visa Apple Pay 首刷100%返现",
+      "notes": "首笔境外支付100%返现，至高5美元 ",
       "category": "境外消费",
       "start": "2026-12-01",
       "end": "2027-02-28",
@@ -43,9 +71,23 @@
       "cardId": ""
     },
     {
+      "id": "ccb:/chn/html1/subject/26/09/30ytkxfdb/index.html",
+      "title": "建行指定美国运通信用卡境外消费达标",
+      "notes": "有机会获赠2588元京东E卡 ",
+      "category": "境外消费",
+      "start": "2026-10-01",
+      "end": "2026-12-31",
+      "url": "https://www.ccb.com/chn/html1/subject/26/09/30ytkxfdb/index.html",
+      "bank": "建设银行",
+      "source": "official",
+      "claimAt": "",
+      "frequency": "once",
+      "cardId": ""
+    },
+    {
       "id": "ccb:/cn/html1/office/xyk/subject/25/01/01qnefqg/index.html",
-      "title": "去哪儿分期购",
-      "notes": "指定龙卡银联信用卡分期至高减 100 元",
+      "title": "去哪儿分期购 漫步冬日暖阳",
+      "notes": "龙卡信用卡银联单标卡 分期至高满减100元 ",
       "category": "旅行出行",
       "start": "2026-12-01",
       "end": "2027-02-28",
@@ -58,8 +100,8 @@
     },
     {
       "id": "ccb:/chn/html1/subject/25/07/0725xxjdfq/index.html",
-      "title": "京东线下以旧换新",
-      "notes": "龙卡信用卡分期至高减 306 元",
+      "title": "以旧换新分期购到线下京东",
+      "notes": "龙卡信用卡分期至高满减306元 ",
       "category": "购物消费",
       "start": "2026-07-21",
       "end": "2027-03-31",
@@ -69,21 +111,7 @@
       "claimAt": "",
       "frequency": "once",
       "cardId": ""
-    },
-    {
-      "id": "ccb:/chn/html1/subject/26/09/30ytkxfdb/index.html",
-      "title": "美国运通卡境外消费达标礼",
-      "notes": "指定建行美国运通信用卡达标后有机会获京东 E 卡",
-      "category": "境外消费",
-      "start": "2026-10-01",
-      "end": "2026-12-31",
-      "url": "https://www.ccb.com/chn/html1/subject/26/09/30ytkxfdb/index.html",
-      "bank": "建设银行",
-      "source": "official",
-      "claimAt": "",
-      "frequency": "once",
-      "cardId": ""
     }
   ],
-  "updatedAt": null
+  "updatedAt": "2026-12-03T09:16:07.286Z"
 }
