@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f7fc">
+  <meta name="description" content="整理信用卡、银行优惠与卡片权益，记住每一个抢兑时间。">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="icon" href="/icon.png">
+  <link rel="apple-touch-icon" href="/icon.png">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+  <title>卡有数 · 信用卡权益管家</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-inner">
+      <a class="brand" href="#home" aria-label="卡有数首页">
+        <span class="brand-mark" data-icon="cards" aria-hidden="true"></span>
+        <span>卡有数</span>
+      </a>
+      <nav id="top-nav" class="tabs" aria-label="主导航"></nav>
+      <button class="button settings-button" type="button" data-action="sources">
+        <span data-icon="refresh" aria-hidden="true"></span><span>更新来源</span>
+      </button>
+    </div>
+  </header>
+  <main id="app" class="layout">
+    <div class="initial">正在打开卡有数…</div>
+  </main>
+  <nav id="bottom-nav" class="mobile-tabs" aria-label="移动端导航"></nav>
+  <dialog id="dialog" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "kayoushu",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "validate": "node scripts/validate-artifact.mjs",
+    "dev": "node scripts/preview.mjs",
+    "build:pages": "node scripts/build-pages.mjs"
+  }
+}
