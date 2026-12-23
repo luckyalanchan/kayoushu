@@ -57,13 +57,13 @@
       "cardId": ""
     },
     {
-      "id": "ccb:/chn/html1/subject/26/07/02visa/index.html",
+      "id": "ccb:/chn/html1/subject/26/11/30visa/index.html",
       "title": "Visa Apple Pay 首刷100%返现",
       "notes": "首笔境外支付100%返现，至高5美元 ",
       "category": "境外消费",
       "start": "2026-12-01",
       "end": "2027-02-28",
-      "url": "https://www.ccb.com/chn/html1/subject/26/07/02Visa/index.html",
+      "url": "https://www.ccb.com/chn/html1/subject/26/11/30Visa/index.html",
       "bank": "建设银行",
       "source": "official",
       "claimAt": "",
@@ -113,5 +113,5 @@
       "cardId": ""
     }
   ],
-  "updatedAt": "2026-12-20T05:06:26.853Z"
+  "updatedAt": "2026-12-23T06:05:19.197Z"
 }
