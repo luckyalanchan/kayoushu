@@ -1,13 +1,13 @@
 {
   "offers": [
     {
-      "id": "ccb:/chn/html1/subject/26/09/17fqgw/index.html",
-      "title": "龙卡分期购物 享财政贴息",
-      "notes": "叠加至高24期分期购 ",
+      "id": "ccb:/chn/html1/subject/26/01/05tbfq/index.html",
+      "title": "龙卡信用卡 优惠666",
+      "notes": "龙卡信用卡 淘宝分期购 ",
       "category": "购物消费",
-      "start": "2026-08-01",
-      "end": "2026-12-31",
-      "url": "https://www.ccb.com/chn/html1/subject/26/09/17fqgw/index.html",
+      "start": "2027-01-01",
+      "end": "2027-12-31",
+      "url": "https://www.ccb.com/chn/html1/subject/26/01/05tbfq/index.html",
       "bank": "建设银行",
       "source": "official",
       "claimAt": "",
@@ -15,13 +15,13 @@
       "cardId": ""
     },
     {
-      "id": "ccb:/cn/html1/office/xyk/subject/25/04/0417jd/index.html",
-      "title": "分期钜惠 好运连连",
-      "notes": "（限62卡）龙卡分期至高减400元，更享财政贴息 ",
+      "id": "ccb:/chn/html1/subject/26/01/05jdfq/index.html",
+      "title": "龙卡信用卡 优惠666",
+      "notes": "京东商城至高36期分期购 ",
       "category": "购物消费",
-      "start": "2026-10-01",
-      "end": "2026-12-31",
-      "url": "https://www.ccb.com/cn/html1/office/xyk/subject/25/04/0417jd/index.html",
+      "start": "2027-01-01",
+      "end": "2027-12-31",
+      "url": "https://www.ccb.com/chn/html1/subject/26/01/05jdfq/index.html",
       "bank": "建设银行",
       "source": "official",
       "claimAt": "",
@@ -43,20 +43,6 @@
       "cardId": ""
     },
     {
-      "id": "ccb:/chn/html1/subject/26/06/23wzsj/index.html",
-      "title": "玩转世界",
-      "notes": "境外线下消费至高8%返现 ",
-      "category": "境外消费",
-      "start": "2026-07-01",
-      "end": "2026-12-31",
-      "url": "https://www.ccb.com/chn/html1/subject/26/06/23wzsj/index.html",
-      "bank": "建设银行",
-      "source": "official",
-      "claimAt": "",
-      "frequency": "once",
-      "cardId": ""
-    },
-    {
       "id": "ccb:/chn/html1/subject/26/11/30visa/index.html",
       "title": "Visa Apple Pay 首刷100%返现",
       "notes": "首笔境外支付100%返现，至高5美元 ",
@@ -64,20 +50,6 @@
       "start": "2026-12-01",
       "end": "2027-02-28",
       "url": "https://www.ccb.com/chn/html1/subject/26/11/30Visa/index.html",
-      "bank": "建设银行",
-      "source": "official",
-      "claimAt": "",
-      "frequency": "once",
-      "cardId": ""
-    },
-    {
-      "id": "ccb:/chn/html1/subject/26/09/30ytkxfdb/index.html",
-      "title": "建行指定美国运通信用卡境外消费达标",
-      "notes": "有机会获赠2588元京东E卡 ",
-      "category": "境外消费",
-      "start": "2026-10-01",
-      "end": "2026-12-31",
-      "url": "https://www.ccb.com/chn/html1/subject/26/09/30ytkxfdb/index.html",
       "bank": "建设银行",
       "source": "official",
       "claimAt": "",
@@ -113,5 +85,5 @@
       "cardId": ""
     }
   ],
-  "updatedAt": "2026-12-31T06:28:03.530Z"
+  "updatedAt": "2027-01-02T06:26:16.665Z"
 }
